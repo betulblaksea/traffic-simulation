@@ -87,6 +87,16 @@ body,
   border-color: var(--accent);
 }
 
+.btn-grid button.aktif {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn-grid button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .hud pre {
   margin: 0;
   font-size: 0.82rem;

@@ -22,6 +22,7 @@ npm test
 | Strategy | `src/patterns/strategy/` |
 | Observer | `src/patterns/observer/` |
 | Facade | `src/patterns/facade/` |
+| Command | `src/patterns/command/` |
 
 ## 3D modeller
 

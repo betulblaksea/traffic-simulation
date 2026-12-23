@@ -1,18 +1,41 @@
 import { RENK_ETIKET, type IsikRengi } from "./domain/IsikRengi";
 import { YON_ETIKET, type Yon } from "./domain/Yon";
+import { AracEkleKomutu } from "./patterns/command/AracEkleKomutu";
+import { DuraklatKomutu } from "./patterns/command/DuraklatKomutu";
+import { HizDegistirKomutu } from "./patterns/command/HizDegistirKomutu";
+import { KomutGecmisi } from "./patterns/command/KomutGecmisi";
 import { KavsakArayuzu } from "./patterns/facade/KavsakArayuzu";
 import { KavsakSahnesi } from "./view/KavsakSahnesi";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 const durumEl = document.querySelector<HTMLPreElement>("#status")!;
 const olaylarEl = document.querySelector<HTMLUListElement>("#events")!;
+const duraklatBtn = document.querySelector<HTMLButtonElement>("#pause")!;
+const geriAlBtn = document.querySelector<HTMLButtonElement>("#undo")!;
+const hizBtnleri = document.querySelectorAll<HTMLButtonElement>("button[data-hiz]");
 
 const kavsak = new KavsakArayuzu();
 const sahne = new KavsakSahnesi(canvas);
+const gecmis = new KomutGecmisi();
+let sonGeriAlinan = "—";
 
 document.querySelector("#add-vehicle")!.addEventListener("click", (e) => {
   const btn = (e.target as HTMLElement).closest("button[data-dir]");
-  if (btn) kavsak.aracEkle(btn.getAttribute("data-dir") as Yon);
+  if (btn) gecmis.calistir(new AracEkleKomutu(kavsak, btn.getAttribute("data-dir") as Yon));
+});
+
+duraklatBtn.addEventListener("click", () => gecmis.calistir(new DuraklatKomutu(kavsak)));
+
+for (const btn of hizBtnleri) {
+  btn.addEventListener("click", () => {
+    const hiz = Number(btn.dataset.hiz);
+    if (hiz !== kavsak.hiz) gecmis.calistir(new HizDegistirKomutu(kavsak, hiz));
+  });
+}
+
+geriAlBtn.addEventListener("click", () => {
+  const komut = gecmis.geriAl();
+  if (komut) sonGeriAlinan = komut.ad;
 });
 
 let onceki = performance.now();
@@ -29,6 +52,8 @@ function kare(simdi: number): void {
   durumEl.textContent = [
     `Faz: ${YON_ETIKET[a!]} – ${YON_ETIKET[b!]}`,
     `Geçen: ${s.gecen}`,
+    `Hız: ${kavsak.hiz}x${kavsak.duraklatildi ? " · duraklatıldı" : ""}`,
+    `Son geri alınan: ${sonGeriAlinan}`,
     "",
     ...Object.entries(s.renkler).map(
       ([d, c]) => `${YON_ETIKET[d as Yon]}: ${RENK_ETIKET[c as IsikRengi]} · kuyruk ${s.kuyruklar[d]}`,
@@ -39,6 +64,10 @@ function kare(simdi: number): void {
     .slice(0, 12)
     .map((e) => `<li>${e.mesaj}</li>`)
     .join("");
+
+  duraklatBtn.textContent = kavsak.duraklatildi ? "Devam et" : "Duraklat";
+  geriAlBtn.disabled = gecmis.bos;
+  for (const btn of hizBtnleri) btn.classList.toggle("aktif", Number(btn.dataset.hiz) === kavsak.hiz);
 
   requestAnimationFrame(kare);
 }

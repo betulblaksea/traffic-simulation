@@ -31,13 +31,22 @@ export class KavsakSimulasyonu {
     this.fazBaslat();
   }
 
-  aracEkle(yon: Yon): void {
+  aracEkle(yon: Yon): Arac | null {
     const k = this.kuyruklar.get(yon)!;
-    if (k.length >= 6) return;
-    k.push(this.fabrika.olustur(yon));
-    const yogun = YONLER.some((y) => this.kuyruklar.get(y)!.length >= 3);
-    this.strateji = yogun ? new UyarlanabilirZamanlama() : new SabitZamanlama();
-    for (const isik of this.isiklar.values()) isik.zamanlama = this.strateji;
+    if (k.length >= 6) return null;
+    const arac = this.fabrika.olustur(yon);
+    k.push(arac);
+    this.stratejiGuncelle();
+    return arac;
+  }
+
+  aracCikar(arac: Arac): boolean {
+    const k = this.kuyruklar.get(arac.yon)!;
+    const i = k.indexOf(arac);
+    if (i === -1 || arac.ilerleme > 0) return false;
+    k.splice(i, 1);
+    this.stratejiGuncelle();
+    return true;
   }
 
   adim(dt: number): void {
@@ -83,6 +92,12 @@ export class KavsakSimulasyonu {
       olaylar: this.olayGunlugu.olaylar,
       araclar: YONLER.flatMap((y) => this.kuyruklar.get(y)!),
     };
+  }
+
+  private stratejiGuncelle(): void {
+    const yogun = YONLER.some((y) => this.kuyruklar.get(y)!.length >= 3);
+    this.strateji = yogun ? new UyarlanabilirZamanlama() : new SabitZamanlama();
+    for (const isik of this.isiklar.values()) isik.zamanlama = this.strateji;
   }
 
   private fazBaslat(): void {
