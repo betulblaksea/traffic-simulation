@@ -2,20 +2,26 @@ import * as THREE from "three";
 import type { AracTuru } from "../domain/AracTuru";
 import type { IsikRengi } from "../domain/IsikRengi";
 import { YONLER, type Yon } from "../domain/Yon";
+import { AlmancaModelAdaptoru } from "../patterns/adapter/AlmancaModelAdaptoru";
+import type { IsikGostergesi } from "../patterns/adapter/IsikGostergesi";
+import { TekParcaModelAdaptoru } from "../patterns/adapter/TekParcaModelAdaptoru";
 import type { KavsakArayuzu } from "../patterns/facade/KavsakArayuzu";
 import {
   arabaRengiSec,
   boyutaSigdir,
   gltfYukle,
-  lambaMeshleriniBul,
   sablonKopyala,
 } from "./modelAraclari";
 import { kavsakKur, yolParcalariniYukle } from "./yolKiti";
 
-const ACIK: Record<IsikRengi, number> = {
-  kirmizi: 0xff2222,
-  sari: 0xffcc00,
-  yesil: 0x22cc55,
+export type IsikModeli = "almanca" | "tekParca";
+
+const ISIK_MODELLERI: Record<
+  IsikModeli,
+  { url: string; adaptor: new (model: THREE.Object3D) => IsikGostergesi }
+> = {
+  almanca: { url: "/models/traffic_light__animation.glb", adaptor: AlmancaModelAdaptoru },
+  tekParca: { url: "/models/traffic_light.glb", adaptor: TekParcaModelAdaptoru },
 };
 
 const RENKLER = ["blue", "red", "yellow", "black", "silver", "white"];
@@ -28,18 +34,18 @@ const POZ: Record<Yon, (a: number) => [number, number, number]> = {
   bati: (a) => [-a, SERIT, Math.PI / 2],
 };
 
-type Lambalar = Record<IsikRengi, THREE.MeshStandardMaterial>;
-
 export class KavsakSahnesi {
   readonly renderer: THREE.WebGLRenderer;
   private sahne = new THREE.Scene();
   private kamera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
-  private isiklar = new Map<Yon, Lambalar>();
+  private isiklar = new Map<Yon, IsikGostergesi>();
+  private isikGrubu = new THREE.Group();
+  private isikSablonlari = new Map<IsikModeli, THREE.Group>();
+  private seciliModel: IsikModeli = "almanca";
   private araclar = new Map<string, THREE.Group>();
   private aracGrubu = new THREE.Group();
   private arabalar: THREE.Group[] = [];
   private otobus: THREE.Group | null = null;
-  private isikSablon: THREE.Group | null = null;
   private hazir = false;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -54,11 +60,20 @@ export class KavsakSahnesi {
     this.sahne.add(new THREE.HemisphereLight(0xdbeafe, 0x556677, 0.7));
     const gunes = new THREE.DirectionalLight(0xffffff, 1.4);
     gunes.position.set(10, 20, 8);
-    this.sahne.add(gunes, this.aracGrubu);
+    this.sahne.add(gunes, this.aracGrubu, this.isikGrubu);
 
     this.boyutlandir();
     window.addEventListener("resize", () => this.boyutlandir());
     void this.yukle();
+  }
+
+  get isikModeli(): IsikModeli {
+    return this.seciliModel;
+  }
+
+  isikModeliSec(model: IsikModeli): void {
+    this.seciliModel = model;
+    this.isiklariKoy();
   }
 
   senkronizeEt(kavsak: KavsakArayuzu): void {
@@ -66,12 +81,7 @@ export class KavsakSahnesi {
     const an = kavsak.anlik();
 
     for (const yon of YONLER) {
-      const l = this.isiklar.get(yon);
-      const renk = an.renkler[yon] as IsikRengi;
-      if (!l || !renk) continue;
-      for (const r of ["kirmizi", "sari", "yesil"] as IsikRengi[]) {
-        this.lamba(l[r], renk === r, ACIK[r]);
-      }
+      this.isiklar.get(yon)?.goster(an.renkler[yon] as IsikRengi);
     }
 
     const gorulen = new Set<string>();
@@ -125,12 +135,15 @@ export class KavsakSahnesi {
       console.error(e);
     }
 
-    try {
-      this.isikSablon = await gltfYukle("/models/traffic_light__animation.glb");
-      boyutaSigdir(this.isikSablon, 3.5);
-      this.isiklariKoy();
-    } catch (e) {
-      console.error(e);
+    for (const ad of Object.keys(ISIK_MODELLERI) as IsikModeli[]) {
+      try {
+        const m = await gltfYukle(ISIK_MODELLERI[ad].url);
+        boyutaSigdir(m, 3.5);
+        this.isikSablonlari.set(ad, m);
+        if (ad === this.seciliModel) this.isiklariKoy();
+      } catch (e) {
+        console.error(e);
+      }
     }
 
     this.zeminKoy();
@@ -139,7 +152,10 @@ export class KavsakSahnesi {
   }
 
   private isiklariKoy(): void {
-    if (!this.isikSablon) return;
+    const sablon = this.isikSablonlari.get(this.seciliModel);
+    if (!sablon) return;
+    this.isikGrubu.clear();
+    this.isiklar.clear();
     const d = 3.2;
     const yerler: Array<[Yon, number, number, number]> = [
       ["kuzey", -d, -d, Math.PI],
@@ -151,20 +167,10 @@ export class KavsakSahnesi {
       const g = new THREE.Group();
       g.position.set(x, 0, z);
       g.rotation.y = rot;
-      g.add(sablonKopyala(this.isikSablon));
-      const m = lambaMeshleriniBul(g);
-      const { kirmizi, sari, yesil } = m;
-      if (!kirmizi || !sari || !yesil) continue;
-      const lambalar: Lambalar = {
-        kirmizi: kirmizi.material as THREE.MeshStandardMaterial,
-        sari: sari.material as THREE.MeshStandardMaterial,
-        yesil: yesil.material as THREE.MeshStandardMaterial,
-      };
-      for (const r of ["kirmizi", "sari", "yesil"] as IsikRengi[]) {
-        this.lamba(lambalar[r], false, ACIK[r]);
-      }
-      this.sahne.add(g);
-      this.isiklar.set(yon, lambalar);
+      const isik = new ISIK_MODELLERI[this.seciliModel].adaptor(sablonKopyala(sablon));
+      g.add(isik.nesne);
+      this.isikGrubu.add(g);
+      this.isiklar.set(yon, isik);
     }
   }
 
@@ -219,13 +225,6 @@ export class KavsakSahnesi {
     return new THREE.Group().add(
       new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 1.4), new THREE.MeshStandardMaterial({ color: 0x3b82f6 })),
     );
-  }
-
-  private lamba(mat: THREE.MeshStandardMaterial, acik: boolean, renk: number): void {
-    mat.color.setHex(acik ? renk : 0x111111);
-    mat.emissive.setHex(acik ? renk : 0x000000);
-    mat.emissiveIntensity = acik ? 2 : 0;
-    mat.toneMapped = false;
   }
 
   private boyutlandir(): void {

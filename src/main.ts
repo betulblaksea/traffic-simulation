@@ -5,7 +5,7 @@ import { DuraklatKomutu } from "./patterns/command/DuraklatKomutu";
 import { HizDegistirKomutu } from "./patterns/command/HizDegistirKomutu";
 import { KomutGecmisi } from "./patterns/command/KomutGecmisi";
 import { KavsakArayuzu } from "./patterns/facade/KavsakArayuzu";
-import { KavsakSahnesi } from "./view/KavsakSahnesi";
+import { KavsakSahnesi, type IsikModeli } from "./view/KavsakSahnesi";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 const durumEl = document.querySelector<HTMLPreElement>("#status")!;
@@ -13,6 +13,7 @@ const olaylarEl = document.querySelector<HTMLUListElement>("#events")!;
 const duraklatBtn = document.querySelector<HTMLButtonElement>("#pause")!;
 const geriAlBtn = document.querySelector<HTMLButtonElement>("#undo")!;
 const hizBtnleri = document.querySelectorAll<HTMLButtonElement>("button[data-hiz]");
+const modelBtnleri = document.querySelectorAll<HTMLButtonElement>("button[data-model]");
 
 const kavsak = new KavsakArayuzu();
 const sahne = new KavsakSahnesi(canvas);
@@ -31,6 +32,10 @@ for (const btn of hizBtnleri) {
     const hiz = Number(btn.dataset.hiz);
     if (hiz !== kavsak.hiz) gecmis.calistir(new HizDegistirKomutu(kavsak, hiz));
   });
+}
+
+for (const btn of modelBtnleri) {
+  btn.addEventListener("click", () => sahne.isikModeliSec(btn.dataset.model as IsikModeli));
 }
 
 geriAlBtn.addEventListener("click", () => {
@@ -68,6 +73,7 @@ function kare(simdi: number): void {
   duraklatBtn.textContent = kavsak.duraklatildi ? "Devam et" : "Duraklat";
   geriAlBtn.disabled = gecmis.bos;
   for (const btn of hizBtnleri) btn.classList.toggle("aktif", Number(btn.dataset.hiz) === kavsak.hiz);
+  for (const btn of modelBtnleri) btn.classList.toggle("aktif", btn.dataset.model === sahne.isikModeli);
 
   requestAnimationFrame(kare);
 }

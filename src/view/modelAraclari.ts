@@ -37,21 +37,3 @@ export function sablonKopyala(sablon: THREE.Group): THREE.Group {
   });
   return k;
 }
-
-export function lambaMeshleriniBul(kok: THREE.Object3D): {
-  kirmizi: THREE.Mesh | null;
-  sari: THREE.Mesh | null;
-  yesil: THREE.Mesh | null;
-} {
-  let kirmizi: THREE.Mesh | null = null;
-  let sari: THREE.Mesh | null = null;
-  let yesil: THREE.Mesh | null = null;
-  kok.traverse((o) => {
-    if (!(o instanceof THREE.Mesh)) return;
-    const n = o.name.toLowerCase();
-    if (n.includes("rot")) kirmizi = o;
-    else if (n.includes("gelb")) sari = o;
-    else if (n.includes("gr") && !n.includes("gelb")) yesil = o;
-  });
-  return { kirmizi, sari, yesil };
-}

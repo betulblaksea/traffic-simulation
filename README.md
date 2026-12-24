@@ -23,6 +23,7 @@ npm test
 | Observer | `src/patterns/observer/` |
 | Facade | `src/patterns/facade/` |
 | Command | `src/patterns/command/` |
+| Adapter | `src/patterns/adapter/` |
 
 ## 3D modeller
 
