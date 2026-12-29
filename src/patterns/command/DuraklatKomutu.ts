@@ -1,21 +1,25 @@
-import type { KavsakArayuzu } from "../facade/KavsakArayuzu";
+import type { SimulasyonSaati } from "../../domain/SimulasyonSaati";
 import type { Komut } from "./Komut";
 
 export class DuraklatKomutu implements Komut {
+  readonly ad: string;
   private onceki = false;
 
-  constructor(private readonly kavsak: KavsakArayuzu) {}
-
-  get ad(): string {
-    return this.onceki ? "Devam et" : "Duraklat";
+  constructor(
+    private readonly saat: SimulasyonSaati,
+    private readonly duraklat: boolean,
+  ) {
+    this.ad = duraklat ? "Duraklat" : "Devam et";
   }
 
-  calistir(): void {
-    this.onceki = this.kavsak.duraklatildi;
-    this.kavsak.duraklatildi = !this.onceki;
+  calistir(): boolean {
+    this.onceki = this.saat.duraklatildi;
+    this.saat.duraklatildi = this.duraklat;
+    return this.onceki !== this.duraklat;
   }
 
-  geriAl(): void {
-    this.kavsak.duraklatildi = this.onceki;
+  geriAl(): boolean {
+    this.saat.duraklatildi = this.onceki;
+    return true;
   }
 }

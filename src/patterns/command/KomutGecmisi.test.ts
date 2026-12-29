@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { KavsakArayuzu } from "../facade/KavsakArayuzu";
+import { KavsakSimulasyonu } from "../../domain/KavsakSimulasyonu";
+import { SimulasyonSaati } from "../../domain/SimulasyonSaati";
 import { AracEkleKomutu } from "./AracEkleKomutu";
 import { DuraklatKomutu } from "./DuraklatKomutu";
 import { HizDegistirKomutu } from "./HizDegistirKomutu";
@@ -7,36 +8,41 @@ import { KomutGecmisi } from "./KomutGecmisi";
 
 describe("Command", () => {
   it("araç ekleme geri alınır", () => {
-    const kavsak = new KavsakArayuzu();
+    const sim = new KavsakSimulasyonu();
     const gecmis = new KomutGecmisi();
-    gecmis.calistir(new AracEkleKomutu(kavsak, "kuzey"));
-    gecmis.calistir(new AracEkleKomutu(kavsak, "kuzey"));
-    expect(kavsak.anlik().kuyruklar.kuzey).toBe(2);
-    gecmis.geriAl();
-    expect(kavsak.anlik().kuyruklar.kuzey).toBe(1);
+    gecmis.calistir(new AracEkleKomutu(sim, "kuzey"));
+    gecmis.calistir(new AracEkleKomutu(sim, "kuzey"));
+    expect(gecmis.geriAl()?.basarili).toBe(true);
+    expect(sim.anlik().kuyruklar.kuzey).toBe(1);
   });
 
-  it("duraklatınca simülasyon ilerlemez, geri alınca devam eder", () => {
-    const kavsak = new KavsakArayuzu();
+  it("kavşaktan geçen araç geri alınamaz", () => {
+    const sim = new KavsakSimulasyonu();
     const gecmis = new KomutGecmisi();
-    gecmis.calistir(new DuraklatKomutu(kavsak));
-    const once = kavsak.anlik().olaylar.length;
-    for (let i = 0; i < 50; i++) kavsak.adim(0.2);
-    expect(kavsak.anlik().olaylar.length).toBe(once);
-    gecmis.geriAl();
-    expect(kavsak.duraklatildi).toBe(false);
+    gecmis.calistir(new AracEkleKomutu(sim, "kuzey"));
+    for (let i = 0; i < 50; i++) sim.adim(0.1);
+    expect(sim.anlik().gecen).toBe(1);
+    expect(gecmis.geriAl()).toEqual({ ad: "Kuzey yönüne araç ekle", basarili: false });
   });
 
-  it("hız değişir ve geri alınır", () => {
-    const kavsak = new KavsakArayuzu();
+  it("etkisiz komut geçmişe yazılmaz", () => {
+    const sim = new KavsakSimulasyonu();
+    for (let i = 0; i < 6; i++) sim.aracEkle("kuzey");
     const gecmis = new KomutGecmisi();
-    gecmis.calistir(new HizDegistirKomutu(kavsak, 4));
-    expect(kavsak.hiz).toBe(4);
-    gecmis.geriAl();
-    expect(kavsak.hiz).toBe(1);
+    gecmis.calistir(new AracEkleKomutu(sim, "kuzey"));
+    gecmis.calistir(new HizDegistirKomutu(new SimulasyonSaati(), 1));
+    expect(gecmis.bos).toBe(true);
+    expect(gecmis.geriAl()).toBeNull();
   });
 
-  it("boş geçmişte geri al bir şey yapmaz", () => {
-    expect(new KomutGecmisi().geriAl()).toBeUndefined();
+  it("komutlar ters sırayla geri alınır", () => {
+    const saat = new SimulasyonSaati();
+    const gecmis = new KomutGecmisi();
+    gecmis.calistir(new HizDegistirKomutu(saat, 4));
+    gecmis.calistir(new DuraklatKomutu(saat, true));
+    gecmis.geriAl();
+    expect([saat.duraklatildi, saat.hiz]).toEqual([false, 4]);
+    gecmis.geriAl();
+    expect(saat.hiz).toBe(1);
   });
 });

@@ -1,11 +1,10 @@
 import * as THREE from "three";
 import type { AracTuru } from "../domain/AracTuru";
-import type { IsikRengi } from "../domain/IsikRengi";
+import type { KavsakGorunumu } from "../domain/KavsakSimulasyonu";
 import { YONLER, type Yon } from "../domain/Yon";
 import { AlmancaModelAdaptoru } from "../patterns/adapter/AlmancaModelAdaptoru";
 import type { IsikGostergesi } from "../patterns/adapter/IsikGostergesi";
 import { TekParcaModelAdaptoru } from "../patterns/adapter/TekParcaModelAdaptoru";
-import type { KavsakArayuzu } from "../patterns/facade/KavsakArayuzu";
 import {
   arabaRengiSec,
   boyutaSigdir,
@@ -76,16 +75,15 @@ export class KavsakSahnesi {
     this.isiklariKoy();
   }
 
-  senkronizeEt(kavsak: KavsakArayuzu): void {
+  senkronizeEt(an: KavsakGorunumu): void {
     if (!this.hazir) return;
-    const an = kavsak.anlik();
 
     for (const yon of YONLER) {
-      this.isiklar.get(yon)?.goster(an.renkler[yon] as IsikRengi);
+      this.isiklar.get(yon)?.goster(an.renkler[yon]);
     }
 
     const gorulen = new Set<string>();
-    for (const v of an.araclar) {
+    for (const { arac: v, sira: i } of an.araclar) {
       gorulen.add(v.id);
       let mesh = this.araclar.get(v.id);
       if (!mesh) {
@@ -93,7 +91,6 @@ export class KavsakSahnesi {
         this.araclar.set(v.id, mesh);
         this.aracGrubu.add(mesh);
       }
-      const i = kavsak.kuyruklar.get(v.yon)!.indexOf(v);
       const boyunca = v.bekliyor ? 7.5 + i * 3 : 7.5 - v.ilerleme * 5;
       const [x, z, rot] = POZ[v.yon](boyunca);
       mesh.position.set(x, 0.05, z);

@@ -1,27 +1,25 @@
+import type { KavsakSimulasyonu } from "../../domain/KavsakSimulasyonu";
 import { YON_ETIKET, type Yon } from "../../domain/Yon";
-import type { KavsakArayuzu } from "../facade/KavsakArayuzu";
 import type { Arac } from "../factory/Arac";
 import type { Komut } from "./Komut";
 
 export class AracEkleKomutu implements Komut {
+  readonly ad: string;
   private arac: Arac | null = null;
 
   constructor(
-    private readonly kavsak: KavsakArayuzu,
+    private readonly sim: KavsakSimulasyonu,
     private readonly yon: Yon,
-  ) {}
-
-  get ad(): string {
-    return `${YON_ETIKET[this.yon]} yönüne araç ekle`;
+  ) {
+    this.ad = `${YON_ETIKET[yon]} yönüne araç ekle`;
   }
 
-  calistir(): void {
-    this.arac = this.kavsak.aracEkle(this.yon);
+  calistir(): boolean {
+    this.arac = this.sim.aracEkle(this.yon);
+    return this.arac !== null;
   }
 
-  // Araç kavşağa girmeye başladıysa geri alınamaz.
-  geriAl(): void {
-    if (this.arac) this.kavsak.aracCikar(this.arac);
-    this.arac = null;
+  geriAl(): boolean {
+    return this.arac !== null && this.sim.aracCikar(this.arac);
   }
 }

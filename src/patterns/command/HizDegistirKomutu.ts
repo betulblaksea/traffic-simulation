@@ -1,24 +1,25 @@
-import type { KavsakArayuzu } from "../facade/KavsakArayuzu";
+import type { SimulasyonSaati } from "../../domain/SimulasyonSaati";
 import type { Komut } from "./Komut";
 
 export class HizDegistirKomutu implements Komut {
+  readonly ad: string;
   private onceki = 1;
 
   constructor(
-    private readonly kavsak: KavsakArayuzu,
-    private readonly yeniHiz: number,
-  ) {}
-
-  get ad(): string {
-    return `Hız ${this.yeniHiz}x`;
+    private readonly saat: SimulasyonSaati,
+    private readonly yeni: number,
+  ) {
+    this.ad = `Hız ${yeni}x`;
   }
 
-  calistir(): void {
-    this.onceki = this.kavsak.hiz;
-    this.kavsak.hiz = this.yeniHiz;
+  calistir(): boolean {
+    this.onceki = this.saat.hiz;
+    this.saat.hiz = this.yeni;
+    return this.onceki !== this.yeni;
   }
 
-  geriAl(): void {
-    this.kavsak.hiz = this.onceki;
+  geriAl(): boolean {
+    this.saat.hiz = this.onceki;
+    return true;
   }
 }

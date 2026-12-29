@@ -1,18 +1,25 @@
 import type { Komut } from "./Komut";
 
+const GECMIS_SINIRI = 20;
+
+export interface GeriAlmaSonucu {
+  ad: string;
+  basarili: boolean;
+}
+
+/** Invoker: komutun ne yaptığını bilmeden çalıştırır, saklar ve geri alır. */
 export class KomutGecmisi {
-  private gecmis: Komut[] = [];
+  private readonly gecmis: Komut[] = [];
 
   calistir(komut: Komut): void {
-    komut.calistir();
+    if (!komut.calistir()) return;
     this.gecmis.push(komut);
-    if (this.gecmis.length > 20) this.gecmis.shift();
+    if (this.gecmis.length > GECMIS_SINIRI) this.gecmis.shift();
   }
 
-  geriAl(): Komut | undefined {
+  geriAl(): GeriAlmaSonucu | null {
     const komut = this.gecmis.pop();
-    komut?.geriAl();
-    return komut;
+    return komut ? { ad: komut.ad, basarili: komut.geriAl() } : null;
   }
 
   get bos(): boolean {

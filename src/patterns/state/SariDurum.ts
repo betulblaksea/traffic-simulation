@@ -2,7 +2,11 @@ import type { IsikBag, IsikDurumu } from "./IsikDurumu";
 import { KirmiziDurum } from "./KirmiziDurum";
 
 export class SariDurum implements IsikDurumu {
-  renk = "sari" as const;
+  readonly renk = "sari";
+
+  baslat(isik: IsikBag): void {
+    isik.zamanlayici = isik.zamanlama.sariSuresi();
+  }
 
   guncelle(isik: IsikBag, dt: number): void {
     isik.zamanlayici -= dt;

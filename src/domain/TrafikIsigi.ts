@@ -1,48 +1,51 @@
 import type { IsikGozlemcisi } from "../patterns/observer/IsikGozlemcisi";
-import type { IsikDurumu } from "../patterns/state/IsikDurumu";
+import type { IsikBag, IsikDurumu } from "../patterns/state/IsikDurumu";
 import { KirmiziDurum } from "../patterns/state/KirmiziDurum";
 import type { ZamanlamaStratejisi } from "../patterns/strategy/ZamanlamaStratejisi";
 import type { IsikRengi } from "./IsikRengi";
 import type { Yon } from "./Yon";
 
-export class TrafikIsigi {
+export class TrafikIsigi implements IsikBag {
   private durum: IsikDurumu = new KirmiziDurum();
-  private gozlemciler: IsikGozlemcisi[] = [];
+  private readonly gozlemciler = new Set<IsikGozlemcisi>();
   private zaman = 0;
 
   yesileIzin = false;
-  zamanlayici = 1;
+  zamanlayici = 0;
   kuyrukBoyutu = 0;
 
   constructor(
     readonly yon: Yon,
     public zamanlama: ZamanlamaStratejisi,
-  ) {}
+  ) {
+    this.durum.baslat(this);
+  }
 
   get renk(): IsikRengi {
     return this.durum.renk;
   }
 
   ekle(g: IsikGozlemcisi): void {
-    this.gozlemciler.push(g);
+    this.gozlemciler.add(g);
+  }
+
+  cikar(g: IsikGozlemcisi): void {
+    this.gozlemciler.delete(g);
   }
 
   durumDegistir(sonraki: IsikDurumu): void {
     const onceki = this.durum.renk;
     this.durum = sonraki;
-    this.zamanlayici =
-      sonraki.renk === "yesil"
-        ? this.zamanlama.yesilSuresi(this.kuyrukBoyutu)
-        : sonraki.renk === "sari"
-          ? this.zamanlama.sariSuresi()
-          : this.yesileIzin
-            ? 1
-            : 999;
-    for (const g of this.gozlemciler) g.isikDegisti(this.yon, onceki, sonraki.renk, this.zaman);
+    sonraki.baslat(this);
+    this.bildir(onceki);
   }
 
   guncelle(dt: number, simZamani: number): void {
     this.zaman = simZamani;
     this.durum.guncelle(this, dt);
+  }
+
+  private bildir(onceki: IsikRengi): void {
+    for (const g of this.gozlemciler) g.isikDegisti(this.yon, onceki, this.renk, this.zaman);
   }
 }

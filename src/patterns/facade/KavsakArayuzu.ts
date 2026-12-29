@@ -1,31 +1,54 @@
-import { KavsakSimulasyonu } from "../../domain/KavsakSimulasyonu";
+import { KavsakSimulasyonu, type KavsakGorunumu } from "../../domain/KavsakSimulasyonu";
+import { SimulasyonSaati } from "../../domain/SimulasyonSaati";
 import type { Yon } from "../../domain/Yon";
-import type { Arac } from "../factory/Arac";
+import { AracEkleKomutu } from "../command/AracEkleKomutu";
+import { DuraklatKomutu } from "../command/DuraklatKomutu";
+import { HizDegistirKomutu } from "../command/HizDegistirKomutu";
+import { KomutGecmisi, type GeriAlmaSonucu } from "../command/KomutGecmisi";
 
+export interface ArayuzGorunumu extends KavsakGorunumu {
+  duraklatildi: boolean;
+  hiz: number;
+  geriAlinabilir: boolean;
+  sonGeriAlma: GeriAlmaSonucu | null;
+}
+
+/** Simülasyon, saat ve komut geçmişini tek ve basit bir arayüzde toplar. */
 export class KavsakArayuzu {
-  private readonly sim = new KavsakSimulasyonu();
+  private readonly saat = new SimulasyonSaati();
+  private readonly gecmis = new KomutGecmisi();
+  private sonGeriAlma: GeriAlmaSonucu | null = null;
 
-  duraklatildi = false;
-  hiz = 1;
+  constructor(private readonly sim = new KavsakSimulasyonu()) {}
 
-  get kuyruklar() {
-    return this.sim.kuyruklar;
+  aracEkle(yon: Yon): void {
+    this.gecmis.calistir(new AracEkleKomutu(this.sim, yon));
   }
 
-  aracEkle(yon: Yon): Arac | null {
-    return this.sim.aracEkle(yon);
+  duraklatVeyaDevamEt(): void {
+    this.gecmis.calistir(new DuraklatKomutu(this.saat, !this.saat.duraklatildi));
   }
 
-  aracCikar(arac: Arac): boolean {
-    return this.sim.aracCikar(arac);
+  hizAyarla(hiz: number): void {
+    this.gecmis.calistir(new HizDegistirKomutu(this.saat, hiz));
+  }
+
+  geriAl(): void {
+    this.sonGeriAlma = this.gecmis.geriAl() ?? this.sonGeriAlma;
   }
 
   adim(dt: number): void {
-    if (this.duraklatildi) return;
-    this.sim.adim(dt * this.hiz);
+    const sure = this.saat.simSuresi(dt);
+    if (sure > 0) this.sim.adim(sure);
   }
 
-  anlik() {
-    return this.sim.anlik();
+  anlik(): ArayuzGorunumu {
+    return {
+      ...this.sim.anlik(),
+      duraklatildi: this.saat.duraklatildi,
+      hiz: this.saat.hiz,
+      geriAlinabilir: !this.gecmis.bos,
+      sonGeriAlma: this.sonGeriAlma,
+    };
   }
 }
