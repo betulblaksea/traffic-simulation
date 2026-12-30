@@ -5,19 +5,23 @@ import { AracEkleKomutu } from "../command/AracEkleKomutu";
 import { DuraklatKomutu } from "../command/DuraklatKomutu";
 import { HizDegistirKomutu } from "../command/HizDegistirKomutu";
 import { KomutGecmisi, type GeriAlmaSonucu } from "../command/KomutGecmisi";
+import { YesilSayaci } from "../observer/YesilSayaci";
 
 export interface ArayuzGorunumu extends KavsakGorunumu {
   duraklatildi: boolean;
   hiz: number;
   geriAlinabilir: boolean;
   sonGeriAlma: GeriAlmaSonucu | null;
+  /** İstatistik kapalıysa null. */
+  yesilSayilari: Readonly<Record<Yon, number>> | null;
 }
 
-/** Simülasyon, saat ve komut geçmişini tek ve basit bir arayüzde toplar. */
+/** Simülasyon, saat, komut geçmişi ve istatistiği tek ve basit bir arayüzde toplar. */
 export class KavsakArayuzu {
   private readonly saat = new SimulasyonSaati();
   private readonly gecmis = new KomutGecmisi();
   private sonGeriAlma: GeriAlmaSonucu | null = null;
+  private sayac: YesilSayaci | null = null;
 
   constructor(private readonly sim = new KavsakSimulasyonu()) {}
 
@@ -37,6 +41,17 @@ export class KavsakArayuzu {
     this.sonGeriAlma = this.gecmis.geriAl() ?? this.sonGeriAlma;
   }
 
+  /** Açılınca sayım sıfırdan başlar, kapanınca gözlemci ışıklardan çıkarılır. */
+  istatistikAcKapat(): void {
+    if (this.sayac) {
+      this.sim.gozlemciCikar(this.sayac);
+      this.sayac = null;
+      return;
+    }
+    this.sayac = new YesilSayaci();
+    this.sim.gozlemciEkle(this.sayac);
+  }
+
   adim(dt: number): void {
     const sure = this.saat.simSuresi(dt);
     if (sure > 0) this.sim.adim(sure);
@@ -49,6 +64,7 @@ export class KavsakArayuzu {
       hiz: this.saat.hiz,
       geriAlinabilir: !this.gecmis.bos,
       sonGeriAlma: this.sonGeriAlma,
+      yesilSayilari: this.sayac?.sayilar ?? null,
     };
   }
 }

@@ -4,6 +4,8 @@ Dört yönlü bir kavşağın trafik ışıklarını ve araç kuyruklarını yö
 
 Projenin amacı, tasarım kalıplarını gerçek bir problem üzerinde kullanmaktır. Işık geçişleri, süre hesabı, araç üretimi ve kullanıcı işlemleri birbirinden bağımsız değiştirilebilir.
 
+![Simülasyondan ekran görüntüsü](images/simulasyon.png)
+
 ## Özellikler
 
 - Dört yöne araç ekleme (araba ve otobüs)
@@ -11,6 +13,7 @@ Projenin amacı, tasarım kalıplarını gerçek bir problem üzerinde kullanmak
 - Duraklatma, 1x / 4x hız ve son işlemi geri alma
 - Çalışırken trafik ışığı modelini değiştirme
 - Işık değişimlerinin olay listesi
+- Her yönün kaç kez yeşil yandığını sayan, açılıp kapanabilen istatistik
 
 ## Çalıştırma
 
@@ -63,9 +66,9 @@ Simülasyon kuralları sahneyi bilmez. Sahne sadece `anlik()` ile verilen durumu
 |--------|--------|--------|
 | [State](src/patterns/state/) | Renk geçişlerini if-else ile dağıtmamak | `KirmiziDurum`, `YesilDurum` ve `SariDurum` kendi süresini ve sonraki durumu belirler |
 | [Strategy](src/patterns/strategy/) | Yeşil süresinin hesabını çalışırken değiştirmek | Kuyruk uzayınca `SabitZamanlama` yerine `UyarlanabilirZamanlama` kullanılır |
-| [Observer](src/patterns/observer/) | Işığı olay listesine bağımlı yapmamak | `TrafikIsigi` değişimi `IsikGozlemcisi` arayüzüyle bildirir, `OlayGunlugu` kaydeder |
+| [Observer](src/patterns/observer/) | Işığı olay listesine bağımlı yapmamak | `TrafikIsigi` değişimi `IsikGozlemcisi` arayüzüyle bildirir. `OlayGunlugu` hep dinler, `YesilSayaci` istatistik açılınca eklenir, kapanınca çıkarılır |
 | [Factory Method](src/patterns/factory/) | Yeni araç türünü mevcut fabrikaları değiştirmeden eklemek | `AracFabrikasi` ortak adımları tutar, `ArabaFabrikasi` ve `OtobusFabrikasi` aracı üretir |
-| [Facade](src/patterns/facade/) | Arayüzün alt sınıfları tek tek yönetmemesi | `KavsakArayuzu` simülasyonu, saati ve komut geçmişini birkaç basit metotta toplar |
+| [Facade](src/patterns/facade/) | Arayüzün alt sınıfları tek tek yönetmemesi | `KavsakArayuzu` simülasyonu, saati, komut geçmişini ve istatistiği birkaç basit metotta toplar |
 | [Command](src/patterns/command/) | Kullanıcı işlemlerini saklayıp geri alabilmek | Her işlem `calistir()` ve `geriAl()` metotları olan bir nesnedir, `KomutGecmisi` bunları saklar |
 | [Adapter](src/patterns/adapter/) | Birbirine benzemeyen 3D ışık modellerini aynı şekilde kullanmak | Sahne sadece `goster(renk)` çağırır, her modelin adaptörü bunu kendi lambalarına çevirir |
 

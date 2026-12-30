@@ -37,3 +37,15 @@ export function sablonKopyala(sablon: THREE.Group): THREE.Group {
   });
   return k;
 }
+
+/** Modeli yükleyip boyutlandırır. Yüklenemezse sahne onsuz devam eder, null döner. */
+export async function modelYukle(url: string, boyut: number): Promise<THREE.Group | null> {
+  try {
+    const model = await gltfYukle(url);
+    boyutaSigdir(model, boyut);
+    return model;
+  } catch (e) {
+    console.error(`${url} yüklenemedi`, e);
+    return null;
+  }
+}

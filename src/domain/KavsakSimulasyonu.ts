@@ -2,6 +2,7 @@ import { ArabaFabrikasi } from "../patterns/factory/ArabaFabrikasi";
 import type { Arac } from "../patterns/factory/Arac";
 import type { AracFabrikasi } from "../patterns/factory/AracFabrikasi";
 import { OtobusFabrikasi } from "../patterns/factory/OtobusFabrikasi";
+import type { IsikGozlemcisi } from "../patterns/observer/IsikGozlemcisi";
 import { OlayGunlugu } from "../patterns/observer/OlayGunlugu";
 import type { SimOlayi } from "../patterns/observer/SimOlayi";
 import { SabitZamanlama } from "../patterns/strategy/SabitZamanlama";
@@ -63,6 +64,14 @@ export class KavsakSimulasyonu {
     kuyruk.push(arac);
     this.stratejiGuncelle();
     return arac;
+  }
+
+  gozlemciEkle(g: IsikGozlemcisi): void {
+    for (const isik of this.isiklar.values()) isik.ekle(g);
+  }
+
+  gozlemciCikar(g: IsikGozlemcisi): void {
+    for (const isik of this.isiklar.values()) isik.cikar(g);
   }
 
   /** Kavşağa girmeye başlamış ya da geçmiş araç çıkarılamaz, false döner. */

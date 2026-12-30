@@ -6,6 +6,8 @@ import { KavsakSahnesi, type IsikModeli } from "./view/KavsakSahnesi";
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 const durumEl = document.querySelector<HTMLPreElement>("#status")!;
 const olaylarEl = document.querySelector<HTMLUListElement>("#events")!;
+const istatistikEl = document.querySelector<HTMLPreElement>("#stats")!;
+const istatistikBtn = document.querySelector<HTMLButtonElement>("#stats-toggle")!;
 const duraklatBtn = document.querySelector<HTMLButtonElement>("#pause")!;
 const geriAlBtn = document.querySelector<HTMLButtonElement>("#undo")!;
 const yonBtnleri = document.querySelectorAll<HTMLButtonElement>("button[data-dir]");
@@ -16,6 +18,7 @@ const kavsak = new KavsakArayuzu();
 const sahne = new KavsakSahnesi(canvas);
 
 for (const btn of yonBtnleri) btn.addEventListener("click", () => kavsak.aracEkle(btn.dataset.dir as Yon));
+istatistikBtn.addEventListener("click", () => kavsak.istatistikAcKapat());
 for (const btn of hizBtnleri) btn.addEventListener("click", () => kavsak.hizAyarla(Number(btn.dataset.hiz)));
 for (const btn of modelBtnleri) {
   btn.addEventListener("click", () => sahne.isikModeliSec(btn.dataset.model as IsikModeli));
@@ -38,6 +41,10 @@ function paneliGuncelle(an: ArayuzGorunumu): void {
     "",
     ...YONLER.map((y) => `${YON_ETIKET[y]}: ${RENK_ETIKET[an.renkler[y]]} · kuyruk ${an.kuyruklar[y]}`),
   ].join("\n");
+
+  const sayilar = an.yesilSayilari;
+  istatistikBtn.textContent = sayilar ? "Kapat" : "Aç";
+  istatistikEl.textContent = sayilar ? YONLER.map((y) => `${YON_ETIKET[y]}: ${sayilar[y]}`).join("\n") : "";
 
   olaylarEl.innerHTML = an.olaylar
     .slice(0, 12)
