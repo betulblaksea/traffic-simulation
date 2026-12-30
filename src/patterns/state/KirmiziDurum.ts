@@ -1,19 +1,22 @@
+import { IsikDurumuSablonu } from "../template/IsikDurumuSablonu";
+import { HazirlikDurum } from "./HazirlikDurum";
 import type { IsikBag, IsikDurumu } from "./IsikDurumu";
-import { YesilDurum } from "./YesilDurum";
 
-/** İzin geldikten sonra yeşile geçmeden önceki güvenlik payı (sn). */
-const YESIL_ONCESI_BEKLEME = 1;
+/** İzin geldikten sonra kavşağın boşalması için beklenen süre (sn). */
+const GUVENLIK_PAYI = 1;
 
-export class KirmiziDurum implements IsikDurumu {
+export class KirmiziDurum extends IsikDurumuSablonu {
   readonly renk = "kirmizi";
 
-  baslat(isik: IsikBag): void {
-    isik.zamanlayici = YESIL_ONCESI_BEKLEME;
+  protected sure(): number {
+    return GUVENLIK_PAYI;
   }
 
-  guncelle(isik: IsikBag, dt: number): void {
-    if (!isik.yesileIzin) return;
-    isik.zamanlayici -= dt;
-    if (isik.zamanlayici <= 0) isik.durumDegistir(new YesilDurum());
+  protected sonraki(): IsikDurumu {
+    return new HazirlikDurum();
+  }
+
+  protected override beklemede(isik: IsikBag): boolean {
+    return !isik.yesileIzin;
   }
 }

@@ -10,11 +10,11 @@ describe("Observer", () => {
     isik.ekle(gozlemci);
     isik.yesileIzin = true;
     isik.guncelle(1, 1);
-    expect(gozlemci.isikDegisti).toHaveBeenCalledWith("dogu", "kirmizi", "yesil", 1);
+    expect(gozlemci.isikDegisti).toHaveBeenCalledWith("dogu", "kirmizi", "kirmiziSari", 1);
 
     isik.cikar(gozlemci);
-    isik.guncelle(7, 8);
-    expect(isik.renk).toBe("sari");
+    isik.guncelle(1, 2);
+    expect(isik.renk).toBe("yesil");
     expect(gozlemci.isikDegisti).toHaveBeenCalledTimes(1);
   });
 

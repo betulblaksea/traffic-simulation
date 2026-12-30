@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import type { IsikRengi } from "../../domain/IsikRengi";
-import { LAMBA_RENGI, type IsikGostergesi } from "./IsikGostergesi";
+import { LAMBA_RENGI, YANAN_LAMBALAR, type IsikGostergesi, type Lamba } from "./IsikGostergesi";
 
 // Lambaların yüksekliği, model boyuna oranla.
-const LAMBA_YUKSEKLIGI: [IsikRengi, number][] = [
+const LAMBA_YUKSEKLIGI: [Lamba, number][] = [
   ["kirmizi", 0.855],
   ["sari", 0.795],
   ["yesil", 0.7366],
@@ -12,7 +12,7 @@ const LAMBA_YUKSEKLIGI: [IsikRengi, number][] = [
 // Bu modelde lambalar ayrı parça değil, dokuya boyalı. Adaptör üstlerine kendi lambalarını koyar.
 export class TekParcaModelAdaptoru implements IsikGostergesi {
   readonly nesne = new THREE.Group();
-  private lambalar = new Map<IsikRengi, THREE.Mesh>();
+  private lambalar = new Map<Lamba, THREE.Mesh>();
 
   constructor(model: THREE.Object3D) {
     const boy = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3()).y;
@@ -33,6 +33,6 @@ export class TekParcaModelAdaptoru implements IsikGostergesi {
   }
 
   goster(renk: IsikRengi): void {
-    for (const [r, lamba] of this.lambalar) lamba.visible = r === renk;
+    for (const [ad, lamba] of this.lambalar) lamba.visible = YANAN_LAMBALAR[renk].includes(ad);
   }
 }

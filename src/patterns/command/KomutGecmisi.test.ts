@@ -20,7 +20,7 @@ describe("Command", () => {
     const sim = new KavsakSimulasyonu();
     const gecmis = new KomutGecmisi();
     gecmis.calistir(new AracEkleKomutu(sim, "kuzey"));
-    for (let i = 0; i < 50; i++) sim.adim(0.1);
+    for (let i = 0; i < 60; i++) sim.adim(0.1);
     expect(sim.anlik().gecen).toBe(1);
     expect(gecmis.geriAl()).toEqual({ ad: "Kuzey yönüne araç ekle", basarili: false });
   });

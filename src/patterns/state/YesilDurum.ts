@@ -1,15 +1,19 @@
+import { IsikDurumuSablonu } from "../template/IsikDurumuSablonu";
 import type { IsikBag, IsikDurumu } from "./IsikDurumu";
 import { SariDurum } from "./SariDurum";
 
-export class YesilDurum implements IsikDurumu {
+export class YesilDurum extends IsikDurumuSablonu {
   readonly renk = "yesil";
 
-  baslat(isik: IsikBag): void {
-    isik.zamanlayici = isik.zamanlama.yesilSuresi(isik.kuyrukBoyutu);
+  protected sure(isik: IsikBag): number {
+    return isik.zamanlama.yesilSuresi(isik.kuyrukBoyutu);
   }
 
-  guncelle(isik: IsikBag, dt: number): void {
-    isik.zamanlayici -= dt;
-    if (isik.zamanlayici <= 0 || !isik.yesileIzin) isik.durumDegistir(new SariDurum());
+  protected sonraki(): IsikDurumu {
+    return new SariDurum();
+  }
+
+  protected override erkenBiter(isik: IsikBag): boolean {
+    return !isik.yesileIzin;
   }
 }

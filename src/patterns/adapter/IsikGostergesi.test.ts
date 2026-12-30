@@ -20,6 +20,8 @@ describe("Adapter", () => {
     expect(guc()).toEqual([0, 2, 0]);
     isik.goster("yesil");
     expect(guc()).toEqual([0, 0, 2]);
+    isik.goster("kirmiziSari");
+    expect(guc()).toEqual([2, 2, 0]);
   });
 
   it("lambaları olmayan modelde hata verir", () => {

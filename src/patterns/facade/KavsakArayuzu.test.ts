@@ -15,7 +15,7 @@ describe("Facade", () => {
   it("4x hızda ışık dört kat erken değişir", () => {
     const kavsak = new KavsakArayuzu();
     kavsak.hizAyarla(4);
-    for (let i = 0; i < 3; i++) kavsak.adim(0.1);
+    for (let i = 0; i < 6; i++) kavsak.adim(0.1);
     expect(kavsak.anlik().renkler.kuzey).toBe("yesil");
   });
 

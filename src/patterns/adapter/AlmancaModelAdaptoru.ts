@@ -1,16 +1,16 @@
 import * as THREE from "three";
 import type { IsikRengi } from "../../domain/IsikRengi";
-import { LAMBA_RENGI, type IsikGostergesi } from "./IsikGostergesi";
+import { LAMBA_RENGI, YANAN_LAMBALAR, type IsikGostergesi, type Lamba } from "./IsikGostergesi";
 
 // Modeldeki lamba adları: rot, gelb, grün. "ü" dosyada bozuk olduğu için "gr" aranır.
-const ALMANCA_AD: [string, IsikRengi][] = [
+const ALMANCA_AD: [string, Lamba][] = [
   ["rot", "kirmizi"],
   ["gelb", "sari"],
   ["gr", "yesil"],
 ];
 
 export class AlmancaModelAdaptoru implements IsikGostergesi {
-  private lambalar = new Map<IsikRengi, THREE.MeshStandardMaterial>();
+  private lambalar = new Map<Lamba, THREE.MeshStandardMaterial>();
 
   constructor(readonly nesne: THREE.Object3D) {
     nesne.traverse((o) => {
@@ -24,10 +24,10 @@ export class AlmancaModelAdaptoru implements IsikGostergesi {
   }
 
   goster(renk: IsikRengi): void {
-    for (const [r, mat] of this.lambalar) {
-      const acik = r === renk;
-      mat.color.setHex(acik ? LAMBA_RENGI[r] : 0x111111);
-      mat.emissive.setHex(acik ? LAMBA_RENGI[r] : 0x000000);
+    for (const [lamba, mat] of this.lambalar) {
+      const acik = YANAN_LAMBALAR[renk].includes(lamba);
+      mat.color.setHex(acik ? LAMBA_RENGI[lamba] : 0x111111);
+      mat.emissive.setHex(acik ? LAMBA_RENGI[lamba] : 0x000000);
       mat.emissiveIntensity = acik ? 2 : 0;
       mat.toneMapped = false;
     }
