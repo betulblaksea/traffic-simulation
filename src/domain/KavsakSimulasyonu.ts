@@ -1,3 +1,5 @@
+import type { IsikBileseni } from "../patterns/composite/IsikBileseni";
+import { IsikGrubu } from "../patterns/composite/IsikGrubu";
 import { ArabaFabrikasi } from "../patterns/factory/ArabaFabrikasi";
 import type { Arac } from "../patterns/factory/Arac";
 import type { AracFabrikasi } from "../patterns/factory/AracFabrikasi";
@@ -7,7 +9,6 @@ import { OlayGunlugu } from "../patterns/observer/OlayGunlugu";
 import type { SimOlayi } from "../patterns/observer/SimOlayi";
 import { SabitZamanlama } from "../patterns/strategy/SabitZamanlama";
 import { UyarlanabilirZamanlama } from "../patterns/strategy/UyarlanabilirZamanlama";
-import type { ZamanlamaStratejisi } from "../patterns/strategy/ZamanlamaStratejisi";
 import type { IsikRengi } from "./IsikRengi";
 import { TrafikIsigi } from "./TrafikIsigi";
 import { FAZ_CIFTLERI, YONLER, type Yon } from "./Yon";
@@ -23,6 +24,7 @@ const EN_UZUN_FAZ = 14;
 
 export interface KavsakGorunumu {
   faz: readonly [Yon, Yon];
+  acilDurum: boolean;
   renkler: Record<Yon, IsikRengi>;
   kuyruklar: Record<Yon, number>;
   gecen: number;
@@ -32,10 +34,14 @@ export interface KavsakGorunumu {
 
 export class KavsakSimulasyonu {
   private readonly isiklar = new Map<Yon, TrafikIsigi>();
+  /** Karşılıklı ışık çiftleri, FAZ_CIFTLERI ile aynı sırada. */
+  private readonly fazGruplari: IsikBileseni[];
+  private readonly butunIsiklar: IsikBileseni;
   private readonly kuyruklar = new Map<Yon, Arac[]>();
   private readonly olayGunlugu = new OlayGunlugu();
   private readonly sabit = new SabitZamanlama();
   private readonly uyarlanabilir = new UyarlanabilirZamanlama();
+  private acil = false;
   private fazIndeksi = 0;
   private fazZamanlayici = 0;
   private zaman = 0;
@@ -52,7 +58,21 @@ export class KavsakSimulasyonu {
       this.isiklar.set(yon, isik);
       this.kuyruklar.set(yon, []);
     }
+    this.fazGruplari = FAZ_CIFTLERI.map((cift) => new IsikGrubu(...cift.map((y) => this.isiklar.get(y)!)));
+    this.butunIsiklar = new IsikGrubu(...this.fazGruplari);
     this.fazBaslat();
+  }
+
+  get acilDurum(): boolean {
+    return this.acil;
+  }
+
+  /** Açılınca bütün ışıklar kırmızıya döner, kapanınca kalınan faz baştan başlar. */
+  acilDurumAyarla(acik: boolean): void {
+    if (acik === this.acil) return;
+    this.acil = acik;
+    if (acik) this.butunIsiklar.kirmiziyaAl();
+    else this.fazBaslat();
   }
 
   /** Kuyruk doluysa araç eklenmez, null döner. */
@@ -86,14 +106,10 @@ export class KavsakSimulasyonu {
 
   adim(dt: number): void {
     this.zaman += dt;
-    this.fazZamanlayici += dt;
-    this.fazGuncelle();
-    for (const yon of YONLER) {
-      const isik = this.isiklar.get(yon)!;
-      isik.kuyrukBoyutu = this.kuyruklar.get(yon)!.length;
-      isik.guncelle(dt, this.zaman);
-      this.kuyrukIlerlet(yon, isik.renk, dt);
-    }
+    if (!this.acil) this.fazGuncelle(dt);
+    this.kuyruklariBildir();
+    this.butunIsiklar.guncelle(dt, this.zaman);
+    for (const yon of YONLER) this.kuyrukIlerlet(yon, this.isiklar.get(yon)!.renk, dt);
   }
 
   anlik(): KavsakGorunumu {
@@ -105,6 +121,7 @@ export class KavsakSimulasyonu {
     }
     return {
       faz: FAZ_CIFTLERI[this.fazIndeksi]!,
+      acilDurum: this.acil,
       renkler,
       kuyruklar,
       gecen: this.gecen,
@@ -128,26 +145,30 @@ export class KavsakSimulasyonu {
 
   private stratejiGuncelle(): void {
     const yogun = YONLER.some((y) => this.kuyruklar.get(y)!.length >= YOGUN_KUYRUK);
-    const strateji: ZamanlamaStratejisi = yogun ? this.uyarlanabilir : this.sabit;
-    for (const isik of this.isiklar.values()) isik.zamanlama = strateji;
+    this.butunIsiklar.zamanlamaSec(yogun ? this.uyarlanabilir : this.sabit);
+  }
+
+  /** Çiftin iki ışığı da uzun kuyruğa göre süre alır, böylece birlikte yanıp söner. */
+  private kuyruklariBildir(): void {
+    this.fazGruplari.forEach((grup, i) => {
+      grup.kuyrukBildir(Math.max(...FAZ_CIFTLERI[i]!.map((y) => this.kuyruklar.get(y)!.length)));
+    });
   }
 
   private fazBaslat(): void {
-    const aktif = new Set(FAZ_CIFTLERI[this.fazIndeksi]);
-    for (const yon of YONLER) this.isiklar.get(yon)!.yesileIzin = aktif.has(yon);
+    this.butunIsiklar.yesilIzniVer(false);
+    this.fazGruplari[this.fazIndeksi]!.yesilIzniVer(true);
     this.fazZamanlayici = 0;
   }
 
-  private fazGuncelle(): void {
-    const aktif = FAZ_CIFTLERI[this.fazIndeksi]!;
-    const hepsiKirmizi = aktif.every((y) => this.isiklar.get(y)!.renk === "kirmizi");
-    if (this.fazZamanlayici > EN_KISA_FAZ && hepsiKirmizi) {
-      this.fazIndeksi = (this.fazIndeksi + 1) % FAZ_CIFTLERI.length;
+  private fazGuncelle(dt: number): void {
+    this.fazZamanlayici += dt;
+    const aktif = this.fazGruplari[this.fazIndeksi]!;
+    if (this.fazZamanlayici > EN_KISA_FAZ && aktif.kirmizida) {
+      this.fazIndeksi = (this.fazIndeksi + 1) % this.fazGruplari.length;
       this.fazBaslat();
       return;
     }
-    if (this.fazZamanlayici > EN_UZUN_FAZ) {
-      for (const yon of aktif) this.isiklar.get(yon)!.yesileIzin = false;
-    }
+    if (this.fazZamanlayici > EN_UZUN_FAZ) aktif.yesilIzniVer(false);
   }
 }

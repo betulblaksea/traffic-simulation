@@ -9,6 +9,7 @@ const olaylarEl = document.querySelector<HTMLUListElement>("#events")!;
 const istatistikEl = document.querySelector<HTMLPreElement>("#stats")!;
 const istatistikBtn = document.querySelector<HTMLButtonElement>("#stats-toggle")!;
 const duraklatBtn = document.querySelector<HTMLButtonElement>("#pause")!;
+const acilBtn = document.querySelector<HTMLButtonElement>("#emergency")!;
 const geriAlBtn = document.querySelector<HTMLButtonElement>("#undo")!;
 const yonBtnleri = document.querySelectorAll<HTMLButtonElement>("button[data-dir]");
 const hizBtnleri = document.querySelectorAll<HTMLButtonElement>("button[data-hiz]");
@@ -24,6 +25,7 @@ for (const btn of modelBtnleri) {
   btn.addEventListener("click", () => sahne.isikModeliSec(btn.dataset.model as IsikModeli));
 }
 duraklatBtn.addEventListener("click", () => kavsak.duraklatVeyaDevamEt());
+acilBtn.addEventListener("click", () => kavsak.acilDurumVeyaNormaleDon());
 geriAlBtn.addEventListener("click", () => kavsak.geriAl());
 
 function geriAlmaMetni({ sonGeriAlma }: ArayuzGorunumu): string {
@@ -34,7 +36,7 @@ function geriAlmaMetni({ sonGeriAlma }: ArayuzGorunumu): string {
 function paneliGuncelle(an: ArayuzGorunumu): void {
   const [a, b] = an.faz;
   durumEl.textContent = [
-    `Faz: ${YON_ETIKET[a]} – ${YON_ETIKET[b]}`,
+    `Faz: ${an.acilDurum ? "acil durum" : `${YON_ETIKET[a]} – ${YON_ETIKET[b]}`}`,
     `Geçen: ${an.gecen}`,
     `Hız: ${an.hiz}x${an.duraklatildi ? " · duraklatıldı" : ""}`,
     `Son geri alınan: ${geriAlmaMetni(an)}`,
@@ -52,6 +54,8 @@ function paneliGuncelle(an: ArayuzGorunumu): void {
     .join("");
 
   duraklatBtn.textContent = an.duraklatildi ? "Devam et" : "Duraklat";
+  acilBtn.textContent = an.acilDurum ? "Normale dön" : "Acil durum";
+  acilBtn.classList.toggle("aktif", an.acilDurum);
   geriAlBtn.disabled = !an.geriAlinabilir;
   for (const btn of hizBtnleri) btn.classList.toggle("aktif", Number(btn.dataset.hiz) === an.hiz);
   for (const btn of modelBtnleri) btn.classList.toggle("aktif", btn.dataset.model === sahne.isikModeli);

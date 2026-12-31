@@ -1,3 +1,4 @@
+import type { IsikBileseni } from "../patterns/composite/IsikBileseni";
 import type { IsikGozlemcisi } from "../patterns/observer/IsikGozlemcisi";
 import type { IsikBag, IsikDurumu } from "../patterns/state/IsikDurumu";
 import { KirmiziDurum } from "../patterns/state/KirmiziDurum";
@@ -5,7 +6,7 @@ import type { ZamanlamaStratejisi } from "../patterns/strategy/ZamanlamaStrateji
 import type { IsikRengi } from "./IsikRengi";
 import type { Yon } from "./Yon";
 
-export class TrafikIsigi implements IsikBag {
+export class TrafikIsigi implements IsikBag, IsikBileseni {
   private durum: IsikDurumu = new KirmiziDurum();
   private readonly gozlemciler = new Set<IsikGozlemcisi>();
   private zaman = 0;
@@ -23,6 +24,27 @@ export class TrafikIsigi implements IsikBag {
 
   get renk(): IsikRengi {
     return this.durum.renk;
+  }
+
+  get kirmizida(): boolean {
+    return this.renk === "kirmizi";
+  }
+
+  yesilIzniVer(izin: boolean): void {
+    this.yesileIzin = izin;
+  }
+
+  kirmiziyaAl(): void {
+    this.yesileIzin = false;
+    if (!this.kirmizida) this.durumDegistir(new KirmiziDurum());
+  }
+
+  kuyrukBildir(aracSayisi: number): void {
+    this.kuyrukBoyutu = aracSayisi;
+  }
+
+  zamanlamaSec(zamanlama: ZamanlamaStratejisi): void {
+    this.zamanlama = zamanlama;
   }
 
   ekle(g: IsikGozlemcisi): void {

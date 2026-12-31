@@ -1,6 +1,7 @@
 import { KavsakSimulasyonu, type KavsakGorunumu } from "../../domain/KavsakSimulasyonu";
 import { SimulasyonSaati } from "../../domain/SimulasyonSaati";
 import type { Yon } from "../../domain/Yon";
+import { AcilDurumKomutu } from "../command/AcilDurumKomutu";
 import { AracEkleKomutu } from "../command/AracEkleKomutu";
 import { DuraklatKomutu } from "../command/DuraklatKomutu";
 import { HizDegistirKomutu } from "../command/HizDegistirKomutu";
@@ -31,6 +32,10 @@ export class KavsakArayuzu {
 
   duraklatVeyaDevamEt(): void {
     this.gecmis.calistir(new DuraklatKomutu(this.saat, !this.saat.duraklatildi));
+  }
+
+  acilDurumVeyaNormaleDon(): void {
+    this.gecmis.calistir(new AcilDurumKomutu(this.sim, !this.sim.acilDurum));
   }
 
   hizAyarla(hiz: number): void {

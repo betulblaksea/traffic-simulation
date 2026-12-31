@@ -92,6 +92,15 @@ body,
   color: var(--accent);
 }
 
+#emergency {
+  grid-column: 1 / -1;
+}
+
+#emergency.aktif {
+  border-color: #f87171;
+  color: #f87171;
+}
+
 .btn-grid button:disabled {
   opacity: 0.4;
   cursor: default;
