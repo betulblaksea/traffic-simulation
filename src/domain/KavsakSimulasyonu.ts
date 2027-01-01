@@ -1,9 +1,6 @@
 import type { IsikBileseni } from "../patterns/composite/IsikBileseni";
 import { IsikGrubu } from "../patterns/composite/IsikGrubu";
-import { ArabaFabrikasi } from "../patterns/factory/ArabaFabrikasi";
 import type { Arac } from "../patterns/factory/Arac";
-import type { AracFabrikasi } from "../patterns/factory/AracFabrikasi";
-import { OtobusFabrikasi } from "../patterns/factory/OtobusFabrikasi";
 import type { IsikGozlemcisi } from "../patterns/observer/IsikGozlemcisi";
 import { OlayGunlugu } from "../patterns/observer/OlayGunlugu";
 import type { SimOlayi } from "../patterns/observer/SimOlayi";
@@ -11,11 +8,11 @@ import { SabitZamanlama } from "../patterns/strategy/SabitZamanlama";
 import { UyarlanabilirZamanlama } from "../patterns/strategy/UyarlanabilirZamanlama";
 import type { IsikRengi } from "./IsikRengi";
 import { TrafikIsigi } from "./TrafikIsigi";
+import { TrafikKarisimi } from "./TrafikKarisimi";
 import { FAZ_CIFTLERI, YONLER, type Yon } from "./Yon";
 
 const KUYRUK_SINIRI = 6;
 const YOGUN_KUYRUK = 3;
-const OTOBUS_ORANI = 0.2;
 /** Bu ilerlemeyi geçen araç kavşağa girmiş sayılır ve geçişini tamamlar. */
 const KAVSAGA_GIRIS = 0.2;
 const GECIS_SONU = 2;
@@ -25,6 +22,8 @@ const EN_UZUN_FAZ = 14;
 export interface KavsakGorunumu {
   faz: readonly [Yon, Yon];
   acilDurum: boolean;
+  /** Kırmızıda ambulans beklediği için yeşil erken bitiriliyorsa true. */
+  ambulansOnceligi: boolean;
   renkler: Record<Yon, IsikRengi>;
   kuyruklar: Record<Yon, number>;
   gecen: number;
@@ -47,11 +46,7 @@ export class KavsakSimulasyonu {
   private zaman = 0;
   private gecen = 0;
 
-  constructor(
-    private readonly arabaFabrikasi: AracFabrikasi = new ArabaFabrikasi(),
-    private readonly otobusFabrikasi: AracFabrikasi = new OtobusFabrikasi(),
-    private readonly rastgele: () => number = Math.random,
-  ) {
+  constructor(private readonly karisim = new TrafikKarisimi()) {
     for (const yon of YONLER) {
       const isik = new TrafikIsigi(yon, this.sabit);
       isik.ekle(this.olayGunlugu);
@@ -79,8 +74,7 @@ export class KavsakSimulasyonu {
   aracEkle(yon: Yon): Arac | null {
     const kuyruk = this.kuyruklar.get(yon)!;
     if (kuyruk.length >= KUYRUK_SINIRI) return null;
-    const fabrika = this.rastgele() < OTOBUS_ORANI ? this.otobusFabrikasi : this.arabaFabrikasi;
-    const arac = fabrika.olustur(yon);
+    const arac = this.karisim.fabrikaSec().olustur(yon);
     kuyruk.push(arac);
     this.stratejiGuncelle();
     return arac;
@@ -122,6 +116,7 @@ export class KavsakSimulasyonu {
     return {
       faz: FAZ_CIFTLERI[this.fazIndeksi]!,
       acilDurum: this.acil,
+      ambulansOnceligi: !this.acil && this.oncelikBaskaFazda(),
       renkler,
       kuyruklar,
       gecen: this.gecen,
@@ -169,6 +164,13 @@ export class KavsakSimulasyonu {
       this.fazBaslat();
       return;
     }
-    if (this.fazZamanlayici > EN_UZUN_FAZ) aktif.yesilIzniVer(false);
+    if (this.fazZamanlayici > EN_UZUN_FAZ || this.oncelikBaskaFazda()) aktif.yesilIzniVer(false);
+  }
+
+  /** Aktif fazda öncelikli araç varsa önce o geçer, sıra kesilmez. */
+  private oncelikBaskaFazda(): boolean {
+    const oncelikliVar = (cift: readonly Yon[]) =>
+      cift.some((y) => this.kuyruklar.get(y)!.some((arac) => arac.oncelikli));
+    return !oncelikliVar(FAZ_CIFTLERI[this.fazIndeksi]!) && FAZ_CIFTLERI.some(oncelikliVar);
   }
 }

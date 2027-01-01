@@ -1,1 +1,1 @@
-export type AracTuru = "araba" | "otobus";
+export type AracTuru = "araba" | "otobus" | "ambulans";

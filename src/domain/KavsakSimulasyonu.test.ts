@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { OtobusFabrikasi } from "../patterns/factory/OtobusFabrikasi";
 import { KavsakSimulasyonu } from "./KavsakSimulasyonu";
+import { tekTur } from "./TrafikKarisimi";
 
 describe("KavsakSimulasyonu", () => {
   it("araç eklenir", () => {
@@ -30,7 +32,7 @@ describe("KavsakSimulasyonu", () => {
   });
 
   it("kavşağa giren otobüs ışık değişse de geçişini tamamlar", () => {
-    const sim = new KavsakSimulasyonu(undefined, undefined, () => 0);
+    const sim = new KavsakSimulasyonu(tekTur(new OtobusFabrikasi()));
     for (let i = 0; i < 6; i++) sim.aracEkle("kuzey");
     for (let i = 0; i < 1200; i++) {
       sim.adim(0.05);

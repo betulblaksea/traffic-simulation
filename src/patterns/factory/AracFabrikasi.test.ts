@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { KavsakSimulasyonu } from "../../domain/KavsakSimulasyonu";
+import { tekTur } from "../../domain/TrafikKarisimi";
+import { Ambulans } from "./Ambulans";
+import { AmbulansFabrikasi } from "./AmbulansFabrikasi";
 import { Araba } from "./Araba";
 import { ArabaFabrikasi } from "./ArabaFabrikasi";
 import { Otobus } from "./Otobus";
@@ -9,6 +12,7 @@ describe("Factory Method", () => {
   it("her fabrika kendi aracını üretir", () => {
     expect(new ArabaFabrikasi().olustur("kuzey")).toBeInstanceOf(Araba);
     expect(new OtobusFabrikasi().olustur("bati")).toBeInstanceOf(Otobus);
+    expect(new AmbulansFabrikasi().olustur("dogu")).toBeInstanceOf(Ambulans);
   });
 
   it("numaralar her fabrikada baştan başlar ve tekrar etmez", () => {
@@ -18,7 +22,7 @@ describe("Factory Method", () => {
   });
 
   it("simülasyon aracın türünü fabrikaya bırakır", () => {
-    const sim = new KavsakSimulasyonu(new ArabaFabrikasi(), new OtobusFabrikasi(), () => 0);
+    const sim = new KavsakSimulasyonu(tekTur(new OtobusFabrikasi()));
     expect(sim.aracEkle("kuzey")?.tur).toBe("otobus");
   });
 });

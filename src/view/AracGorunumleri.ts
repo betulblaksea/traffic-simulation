@@ -5,8 +5,11 @@ import { aracKonumu } from "./aracKonumu";
 import { arabaRengiSec, modelYukle, sablonKopyala } from "./modelAraclari";
 
 const ARABA_RENKLERI = ["blue", "red", "yellow", "black", "silver", "white"];
-const ARABA_BOYU = 2.6;
-const OTOBUS_BOYU = 4;
+const MODELLER: Record<AracTuru, { boy: number; dosyalar: string[] }> = {
+  araba: { boy: 2.6, dosyalar: ["/models/car.glb", "/models/car2.glb"] },
+  otobus: { boy: 4, dosyalar: ["/models/bus.glb"] },
+  ambulans: { boy: 3, dosyalar: ["/models/ambulans.glb"] },
+};
 const YOL_YUKSEKLIGI = 0.05;
 
 const rastgeleSec = <T>(liste: readonly T[]): T => liste[Math.floor(Math.random() * liste.length)]!;
@@ -15,17 +18,16 @@ const rastgeleSec = <T>(liste: readonly T[]): T => liste[Math.floor(Math.random(
 export class AracGorunumleri {
   readonly nesne = new THREE.Group();
   private readonly gorunumler = new Map<string, THREE.Group>();
-  private arabalar: THREE.Group[] = [];
-  private otobus: THREE.Group | null = null;
+  private readonly sablonlar = new Map<AracTuru, THREE.Group[]>();
 
   async yukle(): Promise<void> {
-    const [araba1, araba2, otobus] = await Promise.all([
-      modelYukle("/models/car.glb", ARABA_BOYU),
-      modelYukle("/models/car2.glb", ARABA_BOYU),
-      modelYukle("/models/bus.glb", OTOBUS_BOYU),
-    ]);
-    this.arabalar = [araba1, araba2].filter((m) => m !== null);
-    this.otobus = otobus;
+    await Promise.all(
+      (Object.keys(MODELLER) as AracTuru[]).map(async (tur) => {
+        const { boy, dosyalar } = MODELLER[tur];
+        const modeller = await Promise.all(dosyalar.map((url) => modelYukle(url, boy)));
+        this.sablonlar.set(tur, modeller.filter((m) => m !== null));
+      }),
+    );
   }
 
   senkronizeEt(araclar: KavsakGorunumu["araclar"]): void {
@@ -52,13 +54,13 @@ export class AracGorunumleri {
   }
 
   private modelOlustur(tur: AracTuru): THREE.Group {
-    if (tur === "otobus" && this.otobus) return sablonKopyala(this.otobus);
-    if (this.arabalar.length > 0) {
-      const araba = sablonKopyala(rastgeleSec(this.arabalar));
-      arabaRengiSec(araba, rastgeleSec(ARABA_RENKLERI));
-      return araba;
+    const sablonlar = this.sablonlar.get(tur) ?? [];
+    if (sablonlar.length > 0) {
+      const model = sablonKopyala(rastgeleSec(sablonlar));
+      if (tur === "araba") arabaRengiSec(model, rastgeleSec(ARABA_RENKLERI));
+      return model;
     }
-    // Hiçbir model yüklenemediyse araç kutu olarak görünür.
+    // Model yüklenemediyse araç kutu olarak görünür.
     return new THREE.Group().add(
       new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 1.4), new THREE.MeshStandardMaterial({ color: 0x3b82f6 })),
     );
